@@ -1,4 +1,4 @@
-# LifeLog
+# Ninaivora
 
 LifeLog is a personal journaling and life tracking app. The frontend uses React, TypeScript, and Vite. The API uses FastAPI and PostgreSQL. Supabase provides authentication and the hosted PostgreSQL database.
 
