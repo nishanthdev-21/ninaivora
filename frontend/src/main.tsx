@@ -10,7 +10,7 @@ import Records, { pages } from './Records'
 import Search from './Search'
 import Settings from './Settings'
 import { api, supabase } from './supabase'
-import { applyTheme, saveDateFormat } from './preferences'
+import { applyTheme, saveDateFormat, savedTheme } from './preferences'
 
 const paths: Record<string, string> = {
   timeline: 'M4 5h16M4 12h10M4 19h16M18 10l2 2-2 2',
@@ -38,8 +38,13 @@ function Icon({ name, size = 19 }: { name: string; size?: number }) {
 }
 
 function App() {
+  const { pathname } = useLocation()
   const [session, setSession] = useState<Session | null>()
   const [moreOpen, setMoreOpen] = useState(false)
+
+  useEffect(() => {
+    document.body.dataset.page = pathname.slice(1) || 'timeline'
+  }, [pathname])
 
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
@@ -51,20 +56,20 @@ function App() {
     let active = true
     api<{ theme: 'light' | 'dark' | 'system'; preferred_date_format: string }>('/api/v1/me')
       .then((profile) => { if (active) { applyTheme(profile.theme); saveDateFormat(profile.preferred_date_format) } })
-      .catch(() => { if (active) applyTheme((window.localStorage.getItem('lifelog.theme') as 'light' | 'dark' | 'system') || 'system') })
+      .catch(() => { if (active) applyTheme(savedTheme() || 'system') })
     return () => { active = false }
   }, [session?.user.id])
 
-  if (session === undefined) return <div className="loading-screen"><span className="brand-mark">l</span><p>Getting your day ready…</p></div>
+  if (session === undefined) return <div className="loading-screen"><span className="brand-mark">n</span><p>Getting your day ready…</p></div>
   if (!session) return <Auth />
 
   const email = session.user.email ?? 'Your account'
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a href="/" className="brand-lockup" aria-label="LifeLog home">
-          <span className="brand-mark">l</span>
-          <span><strong>lifelog</strong><small>make room for your life</small></span>
+        <a href="/" className="brand-lockup" aria-label="Ninaivora home">
+          <span className="brand-mark">n</span>
+          <span><strong>ninaivora</strong><small>make room for your life</small></span>
         </a>
         <p className="nav-caption">YOUR SPACE</p>
         <nav className="side-nav" aria-label="Main navigation">
@@ -85,12 +90,14 @@ function App() {
       </aside>
 
       <div className="mobile-topbar">
-        <a href="/" className="brand-lockup"><span className="brand-mark">l</span><strong>lifelog</strong></a>
+        <a href="/" className="brand-lockup"><span className="brand-mark">n</span><strong>ninaivora</strong></a>
         <NavLink to="/settings" className="mobile-settings" aria-label="Settings"><Icon name="settings" /></NavLink>
       </div>
 
       <main className="main-area">
-        <PageFrame />
+        <div key={pathname} className="page-enter">
+          <PageFrame />
+        </div>
       </main>
 
       <nav className="mobile-nav" aria-label="Main navigation">

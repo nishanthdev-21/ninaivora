@@ -115,16 +115,19 @@ export default function Records({ kind, label }: { kind: string; label: string }
 
   useEffect(() => {
     let active = true
-    supabase.auth.getUser().then(({ data }) => { if (active && data.user) setDraftKey(`lifelog:${data.user.id}:draft:${kind || 'timeline'}`) })
+    supabase.auth.getUser().then(({ data }) => { if (active && data.user) setDraftKey(`ninaivora:${data.user.id}:draft:${kind || 'timeline'}`) })
     return () => { active = false }
   }, [kind])
 
   useEffect(() => {
     if (!draftKey || recovered) return
     setRecovered(true)
-    const stored = window.localStorage.getItem(draftKey)
+    const previousKey = draftKey.replace(/^ninaivora:/, 'lifelog:')
+    const stored = window.localStorage.getItem(draftKey) || window.localStorage.getItem(previousKey)
     if (!stored) return
     try {
+      if (!window.localStorage.getItem(draftKey)) window.localStorage.setItem(draftKey, stored)
+      window.localStorage.removeItem(previousKey)
       const recoveredDraft = JSON.parse(stored) as Item
       setDraft(recoveredDraft)
       setComposerOpen(true)
@@ -187,7 +190,7 @@ export default function Records({ kind, label }: { kind: string; label: string }
       const saved = method === 'DELETE' ? undefined : await api<Item>(path, { method, body: JSON.stringify(item) })
       if (method === 'DELETE') await api(path, { method })
       await load()
-      setStatus(method === 'DELETE' ? 'Entry deleted.' : method === 'PATCH' ? 'Changes saved.' : 'Added to your life log.')
+      setStatus(method === 'DELETE' ? 'Entry deleted.' : method === 'PATCH' ? 'Changes saved.' : 'Added to Ninaivora.')
       return saved
     } catch (error) {
       setStatus((error as Error).message || 'Something went wrong. Please try again.')
@@ -224,6 +227,7 @@ export default function Records({ kind, label }: { kind: string; label: string }
     if (saved) {
       setDraft({ ...next, ...saved })
       setDirty(false)
+      setComposerOpen(false)
       if (draftKey) window.localStorage.removeItem(draftKey)
     }
   }
@@ -263,7 +267,7 @@ export default function Records({ kind, label }: { kind: string; label: string }
 
           {composerOpen && <Composer draft={draft} setDraft={(next) => { setDraft(next); setDirty(true) }} kind="" save={save} saving={saving} cancel={() => { setComposerOpen(false); setDirty(false) }} />}
 
-          <section className="overview-grid" aria-label="LifeLog overview">
+          <section className="overview-grid" aria-label="Ninaivora overview">
             <div className="overview-card"><div className="overview-icon icon-sage">✎</div><div><span>THIS MONTH</span><strong>{thisMonth}</strong><small>{thisMonth === 1 ? 'entry so far' : 'entries so far'}</small></div></div>
             <div className="overview-card"><div className="overview-icon icon-cream">◎</div><div><span>GOALS IN MOTION</span><strong>{goals}</strong><small>{goals === 1 ? 'one to keep growing' : 'keep showing up'}</small></div></div>
             <div className="overview-card"><div className="overview-icon icon-peach">✳</div><div><span>MEMORIES KEPT</span><strong>{memories}</strong><small>in this part of your story</small></div></div>
@@ -390,12 +394,13 @@ function Composer({ draft, setDraft, kind, save, saving, cancel }: { draft: Item
 
   async function uploadFiles(files: FileList | null) {
     if (!files?.length || !draft.id) return
+    const selectedFiles = Array.from(files)
     setUploading(true)
     setAttachmentMessage('')
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('Please sign in again before uploading.')
-      for (const file of Array.from(files)) {
+      for (const file of selectedFiles) {
         const allowed = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf', 'text/plain']
         if (!allowed.includes(file.type) || file.size > 20 * 1024 * 1024) throw new Error('Use an image, PDF, or text file up to 20 MB.')
         const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-160)

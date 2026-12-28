@@ -26,10 +26,12 @@
 
 ## Verification
 
-- Frontend TypeScript check and production build passed after feature implementation.
+- Frontend TypeScript check and production build passed.
+- Backend contract/API tests: 13 passed. One PostgreSQL CRUD/isolation test was skipped because `TEST_DATABASE_URL` is not configured.
+- Chrome smoke run rendered the timeline, journal, memories, habits, goals, mood, events, calendar, insights, search, and settings screens against intercepted mock API responses. Quick capture opened; no UI status errors or browser console errors were present.
 - Backend source and migrations passed Python bytecode compilation.
 - Live migrations through `0005` applied to the configured Supabase database.
-- No automated tests or browser walkthrough have been run in this implementation pass.
+- Live PostgreSQL CRUD/query execution, real Supabase authentication/storage, and signed-in flows using a real account remain unverified in this pass.
 
 ## Configuration note
 

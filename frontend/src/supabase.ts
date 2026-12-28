@@ -8,6 +8,17 @@ export async function api<T>(path: string, init?: RequestInit): Promise<T> {
     ...init,
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token}` },
   })
-  if (!res.ok) throw new Error(`Request failed (${res.status})`)
+  if (!res.ok) {
+    const payload = await res.json().catch(() => null) as { detail?: unknown; message?: string } | null
+    const detail = payload?.detail
+    const message = Array.isArray(detail)
+      ? detail.map((item) => {
+          const issue = item as { loc?: unknown[]; msg?: string }
+          const field = issue.loc?.filter((part) => part !== 'body').join('.')
+          return field ? `${field}: ${issue.msg ?? 'Invalid value'}` : issue.msg ?? 'Invalid value'
+        }).join('; ')
+      : typeof detail === 'string' ? detail : payload?.message
+    throw new Error(message || `Request failed (${res.status})`)
+  }
   return res.json()
 }

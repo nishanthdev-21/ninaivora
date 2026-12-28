@@ -37,7 +37,7 @@ export default function Auth({ initial = 'signin' }: { initial?: Mode }) {
   return (
     <main className="auth-screen">
       <section className="auth-art-panel">
-        <a href="/" className="brand-lockup auth-brand"><span className="brand-mark">l</span><span><strong>lifelog</strong><small>make room for your life</small></span></a>
+        <a href="/" className="brand-lockup auth-brand"><span className="brand-mark">n</span><span><strong>ninaivora</strong><small>make room for your life</small></span></a>
         <div className="auth-art-copy"><span className="eyebrow">A LIFE, WELL NOTICED</span><h1>Keep close<br />to what <em>matters.</em></h1><p>A quiet place for your thoughts, the things you’re growing, and the moments you want to keep.</p></div>
         <div className="auth-landscape" aria-hidden="true"><span className="auth-sun" /><span className="auth-hill auth-hill-one" /><span className="auth-hill auth-hill-two" /><span className="auth-plant plant-a">✳</span><span className="auth-plant plant-b">✳</span></div>
         <p className="auth-art-footer">YOUR STORY, AT YOUR OWN PACE</p>
@@ -54,7 +54,7 @@ export default function Auth({ initial = 'signin' }: { initial?: Mode }) {
             <button className="button button-primary auth-submit" disabled={busy}>{busy ? 'One moment…' : mode === 'signin' ? 'Sign in' : mode === 'signup' ? 'Create your account' : mode === 'forgot' ? 'Send reset link' : 'Update password'}<span aria-hidden="true">↗</span></button>
             {message && <p className={`auth-message ${messageType === 'error' ? 'auth-message-error' : ''}`} role="status">{message}</p>}
           </form>
-          {mode !== 'reset' && <div className="auth-switch">{mode === 'signin' ? <>New to LifeLog? <button onClick={() => changeMode('signup')}>Create an account</button></> : mode === 'signup' ? <>Already have an account? <button onClick={() => changeMode('signin')}>Sign in</button></> : <>Remembered it? <button onClick={() => changeMode('signin')}>Back to sign in</button></>}</div>}
+          {mode !== 'reset' && <div className="auth-switch">{mode === 'signin' ? <>New to Ninaivora? <button onClick={() => changeMode('signup')}>Create an account</button></> : mode === 'signup' ? <>Already have a Ninaivora account? <button onClick={() => changeMode('signin')}>Sign in</button></> : <>Remembered it? <button onClick={() => changeMode('signin')}>Back to sign in</button></>}</div>}
           {mode === 'reset' && <button className="auth-back" onClick={() => changeMode('signin')}>← Back to sign in</button>}
           <p className="auth-privacy">A personal space, just for you.</p>
         </div>

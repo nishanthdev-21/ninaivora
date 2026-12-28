@@ -16,7 +16,7 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.exc import IntegrityError
 
 engine = create_engine(os.getenv("DATABASE_URL", "postgresql+psycopg://localhost/lifelog"), pool_pre_ping=True)
-app = FastAPI(title="LifeLog API")
+app = FastAPI(title="Ninaivora API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv("CORS_ALLOWED_ORIGINS", "http://localhost:5173").split(","),
@@ -44,13 +44,16 @@ def current_user(cred: HTTPAuthorizationCredentials | None = Depends(bearer)) ->
 
 class ProfileUpdate(BaseModel):
     display_name: str = Field(max_length=80)
-    timezone: str
+    timezone: str = Field(min_length=1)
     preferred_date_format: Literal["MMM d, yyyy", "dd/MM/yyyy", "MM/dd/yyyy", "yyyy-MM-dd"] = "MMM d, yyyy"
     theme: Literal["light", "dark", "system"] = "system"
 
-    @field_validator("timezone")
+    @field_validator("timezone", mode="before")
     @classmethod
-    def known_timezone(cls, v: str) -> str:
+    def known_timezone(cls, v: object) -> str:
+        if not isinstance(v, str):
+            raise ValueError("Unknown timezone")
+        v = v.strip()
         if v not in available_timezones():
             raise ValueError("Unknown timezone")
         return v
@@ -251,8 +254,7 @@ def create_record(body: RecordIn, user_id: str = Depends(current_user)):
 
 @app.patch("/api/v1/records/{record_id}")
 def update_record(record_id: UUID, body: RecordIn, user_id: str = Depends(current_user)):
-    if body.kind in ("habit_log", "goal_milestone"):
-        validate_record_relationship(body, user_id)
+    validate_record_relationship(body, user_id)
     if body.collection_id and body.kind != "memory":
         raise HTTPException(422, "Only memories can be assigned to a collection")
     rows = run(
