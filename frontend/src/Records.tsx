@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router'
 import { formatDay } from './preferences'
 
 export const pages = [
-  { path: '/', label: 'Timeline', kind: '' },
+  { path: '/timeline', label: 'Timeline', kind: '' },
   { path: '/journal', label: 'Journal', kind: 'journal' },
   { path: '/memories', label: 'Memories', kind: 'memory' },
   { path: '/habits', label: 'Habits', kind: 'habit' },

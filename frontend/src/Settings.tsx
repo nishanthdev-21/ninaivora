@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { api, supabase } from './supabase'
 import { applyTheme, saveDateFormat } from './preferences'
+import { readHomeWidgets, readReminderSettings, type HomeWidgets, type ReminderSettings } from './engagement'
 
 type Profile = { display_name: string; timezone: string; preferred_date_format: string; theme: 'light' | 'dark' | 'system' }
 type ExportData = { version: number; exported_at: string; profile: Profile[]; records: Array<Record<string, unknown>>; attachments: Array<Record<string, unknown>>; collections: Array<Record<string, unknown>> }
@@ -23,6 +24,9 @@ export default function Settings() {
   const [deletePassword, setDeletePassword] = useState('')
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState('')
+  const [widgets, setWidgets] = useState<HomeWidgets>(readHomeWidgets)
+  const [reminders, setReminders] = useState<ReminderSettings>(readReminderSettings)
+  const [reminderMessage, setReminderMessage] = useState('')
 
   useEffect(() => {
     let mounted = true
@@ -129,6 +133,29 @@ export default function Settings() {
     finally { setDeleting(false) }
   }
 
+  function updateWidgets(next: HomeWidgets) {
+    setWidgets(next)
+    localStorage.setItem('ninaivora.home-widgets', JSON.stringify(next))
+  }
+
+  async function updateReminders(next: ReminderSettings) {
+    setReminderMessage('')
+    if (next.enabled) {
+      if (!('Notification' in window)) { setReminderMessage('This browser does not support notifications.'); return }
+      const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission()
+      if (permission !== 'granted') {
+        const disabled = { ...next, enabled: false }
+        setReminderMessage('Notifications are off in your browser. You can still use the app without reminders.')
+        setReminders(disabled)
+        localStorage.setItem('ninaivora.reminders', JSON.stringify(disabled))
+        return
+      }
+    }
+    setReminders(next)
+    localStorage.setItem('ninaivora.reminders', JSON.stringify(next))
+    setReminderMessage(next.enabled ? 'Reminder saved on this device.' : 'Reminders are off.')
+  }
+
   return <div className="settings-page">
     <section className="section-heading category-heading settings-heading"><div className="category-title-row"><span className="category-emblem emblem-settings">⚙</span><div><span className="eyebrow">MAKE IT YOURS</span><h1>Settings</h1></div></div><p>Keep your details up to date and your data close at hand.</p></section>
     <div className="settings-layout">
@@ -149,6 +176,10 @@ export default function Settings() {
         <div className="data-copy"><p>Download a structured backup, a readable journal, or a print-ready copy. JSON imports keep your records and links; attachment files need to be added again.</p><div className="export-actions"><button className="button button-outline" onClick={exportJson} disabled={exporting}>JSON <span>↓</span></button><button className="button button-outline" onClick={exportMarkdown} disabled={exporting}>Markdown <span>↓</span></button><button className="button button-outline" onClick={exportPdf} disabled={exporting}>PDF <span>↓</span></button></div><label className="button button-quiet import-button">{importing ? 'Importing…' : 'Import a JSON backup'}<input type="file" accept="application/json,.json" disabled={importing} onChange={(event) => importJson(event)} /></label>{dataStatus && <span className={`settings-status ${dataError ? 'settings-status-error' : ''}`} role="status">{dataStatus}</span>}</div>
       </section>
     </div>
+    <section className="settings-card engagement-settings"><div className="settings-card-heading"><div className="settings-card-icon engagement-icon">✳</div><div><h2>Your daily space</h2><p>Choose what appears on Home and whether Ninaivora gives you a gentle nudge.</p></div></div>
+      <div className="engagement-section"><span className="eyebrow">HOME SCREEN</span><p className="engagement-copy">Hide any section you don’t want to see. These choices are saved in this browser.</p><div className="widget-options">{([{ key: 'checkin', label: 'Daily check-in', hint: 'Mood and a few words' }, { key: 'rhythm', label: 'Habits and weekly rhythm', hint: 'Small check-ins and goals' }, { key: 'reflection', label: 'A thread to pick up', hint: 'A past moment or a prompt' }, { key: 'recent', label: 'Recent moments', hint: 'Your latest entries' }] as const).map((item) => <label className="widget-option" key={item.key}><span><strong>{item.label}</strong><small>{item.hint}</small></span><input type="checkbox" checked={widgets[item.key]} onChange={(event) => updateWidgets({ ...widgets, [item.key]: event.target.checked })} /></label>)}</div></div>
+      <div className="engagement-section reminder-section"><span className="eyebrow">OPTIONAL REMINDERS</span><label className="reminder-toggle"><span><strong>A gentle daily reminder</strong><small>Choose the days and time that work for you. Turn it off whenever you like.</small></span><input type="checkbox" checked={reminders.enabled} onChange={(event) => void updateReminders({ ...reminders, enabled: event.target.checked })} /></label><div className={`reminder-controls ${reminders.enabled ? '' : 'reminder-controls-disabled'}`}><label className="form-label">Time<input className="form-control reminder-time" type="time" value={reminders.time} disabled={!reminders.enabled} onChange={(event) => void updateReminders({ ...reminders, time: event.target.value })} /></label><div className="reminder-days"><span className="form-label">Days</span><div>{[{ label: 'M', value: 1 }, { label: 'T', value: 2 }, { label: 'W', value: 3 }, { label: 'T', value: 4 }, { label: 'F', value: 5 }, { label: 'S', value: 6 }, { label: 'S', value: 0 }].map((day, index) => <label className="reminder-day" title={['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'][index]} key={`${day.value}-${index}`}><input type="checkbox" checked={reminders.days.includes(day.value)} disabled={!reminders.enabled} onChange={(event) => void updateReminders({ ...reminders, days: event.target.checked ? [...reminders.days, day.value] : reminders.days.filter((value) => value !== day.value) })} /><span>{day.label}</span></label>)}</div></div></div><p className="engagement-copy reminder-note" role="status">{reminderMessage || 'Browser reminders work while Ninaivora is open in this browser. Notification permission is requested only when you switch them on.'}</p></div>
+    </section>
     <section className="signout-card"><div><h2>That’s all for now?</h2><p>You can safely sign out and come back whenever you like.</p></div><button className="button button-quiet signout-text" onClick={() => supabase.auth.signOut()}>Sign out <span>↗</span></button></section>
     <section className="danger-card"><div><span className="eyebrow">ACCOUNT CONTROL</span><h2>Delete your account</h2><p>Permanently remove your Ninaivora account, entries, and private attachments.</p></div><button className="button danger-button" onClick={() => { setDeleteOpen(true); setDeletePhrase(''); setDeletePassword(''); setDeleteError('') }}>Delete account</button></section>
     <p className="settings-footer-note">Your life is yours. Thanks for letting Ninaivora hold a little of it.</p>
